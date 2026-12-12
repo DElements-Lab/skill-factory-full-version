@@ -17,6 +17,20 @@ Bản tham chiếu đã chạy từ gói giải nén trong CI Windows và macOS.
 
 Bản Light phục vụ người dùng muốn một tệp hướng dẫn để nạp trực tiếp. Hai bản có tên skill và kênh phân phối riêng. [Repo Light](https://github.com/DElements-Lab/skill-factory-light-version)
 
+## Chạy bản Full độc lập
+
+Dùng Node.js 24 từ thư mục chứa repo. Các lệnh sau dùng trình kiểm tra và mẫu tổng hợp đi kèm.
+
+```sh
+node --test
+node tools/package-personal-factory.mjs ../factory-package
+node apps/factory-web/server.mjs
+```
+
+Chương trình đóng gói ghi `personal-skill-factory.zip` và `SHA256SUMS` trong thư mục đầu ra mới. Giải nén ZIP để thấy thư mục `personal-skill-factory`. Mở portal tại `http://127.0.0.1:4173` trên chính PC, hoặc dùng `node bin/personal-skill-factory.mjs --help` từ thư mục đã giải nén. [Hướng dẫn điểm vào trong agent](distribution/personal-skill-factory/SKILL.md)
+
+Lõi cá nhân trong repo này tiếp nhận SOP và đề xuất AI đã có dẫn chứng, kiểm tra lựa chọn rồi xuất ZIP Preview bằng cùng quy tắc trên portal và CLI. Hãy dùng dữ liệu tổng hợp cho lượt thử đầu và lưu dữ liệu công việc trong thư mục cá nhân bên ngoài repo.
+
 ## Luồng vận hành
 
 1. **Chọn việc và nguồn.** Thành viên nêu công việc lặp lại, điều kiện kích hoạt, kết quả cần giao và công cụ mà host có. V1 đọc các tệp Markdown/TXT đã chọn và catalog được phép. Bản sao GitHub và bản xuất NotebookLM đi vào cùng định dạng tệp có thể đối chiếu. Giữ tên nguồn, phiên bản hoặc mã băm, vị trí đoạn và giới hạn sử dụng theo từng nguồn.

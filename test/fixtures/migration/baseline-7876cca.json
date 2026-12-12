@@ -1,0 +1,137 @@
+{
+  "source": "https://github.com/DElements-Lab/skill-factory/commit/7876ccaa985c986a3c7849601cba7b60c64692c6",
+  "command": "Node.js v24.16.0, source-tree personal-skill-factory.mjs prepare/build",
+  "scenarios": {
+    "namedSop": {
+      "plan": {
+        "counts": {
+          "Create": 1,
+          "Reuse": 0,
+          "Update": 0,
+          "Blocked": 0
+        },
+        "candidates": [
+          {
+            "name": "blender-glb-export",
+            "disposition": "Create",
+            "acceptanceCases": [
+              "Every mesh in the collection has its required textures.",
+              "The exported file opens and contains the approved meshes."
+            ],
+            "requiredCapabilities": [
+              "blender.export-glb"
+            ]
+          }
+        ]
+      },
+      "built": {
+        "status": "Preview",
+        "skills": [
+          {
+            "name": "blender-glb-export",
+            "status": "Preview",
+            "skillSha256": "a72c9e81d2c0f26b5210533702ebbcf849c09b154314b982a842bc27409447b6",
+            "archiveSha256": "c7015cce3734045ec08ea9d963fb0f4a74525d5529bb79003e653cb458638200",
+            "verification": {
+              "sourceText": "matched",
+              "package": "validated",
+              "targetHost": "pending"
+            },
+            "sourceEntailment": null
+          }
+        ],
+        "bundleSha256": null
+      },
+      "blocked": {
+        "counts": {
+          "Create": 0,
+          "Reuse": 0,
+          "Update": 0,
+          "Blocked": 1
+        },
+        "candidates": [
+          {
+            "name": "blender-glb-export",
+            "disposition": "Blocked",
+            "acceptanceCases": [
+              "Every mesh in the collection has its required textures.",
+              "The exported file opens and contains the approved meshes."
+            ],
+            "requiredCapabilities": [
+              "blender.export-glb"
+            ]
+          }
+        ]
+      },
+      "rejections": {
+        "staleApproval": "Skill Factory: Stale or mismatched plan. Prepare and review it again",
+        "missingCapability": "Skill Factory: A Blocked candidate cannot be built"
+      }
+    },
+    "freeForm": {
+      "plan": {
+        "counts": {
+          "Create": 2,
+          "Reuse": 0,
+          "Update": 0,
+          "Blocked": 0
+        },
+        "candidates": [
+          {
+            "name": "export-delivery-glb",
+            "disposition": "Create",
+            "acceptanceCases": [
+              "The reopened file contains the approved meshes."
+            ],
+            "requiredCapabilities": [
+              "blender.export-glb"
+            ]
+          },
+          {
+            "name": "log-handoff",
+            "disposition": "Create",
+            "acceptanceCases": [
+              "The log shows the owner and date."
+            ],
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "built": {
+        "status": "Preview",
+        "skills": [
+          {
+            "name": "export-delivery-glb",
+            "status": "Preview",
+            "skillSha256": "bc3d56d38146b6a0349c423e3ca461d0a6c73cf6a3ab8ed8c9b93d6f934900d1",
+            "archiveSha256": "e5d73df83010bf6d335a2131883b042cb63f0774c4f292ffeb807a38e5bcc5bd",
+            "verification": {
+              "sourceText": "matched",
+              "package": "validated",
+              "targetHost": "pending"
+            },
+            "sourceEntailment": "not-verified"
+          },
+          {
+            "name": "log-handoff",
+            "status": "Preview",
+            "skillSha256": "6306e0a4e7b4224c180bade87a302913826641e80edb0779b2aa08cc7afd22cd",
+            "archiveSha256": "d3a51822241d85d7e45c371662edda2ad0f4d79da83fa6d0f3458aacb0914ec2",
+            "verification": {
+              "sourceText": "matched",
+              "package": "validated",
+              "targetHost": "pending"
+            },
+            "sourceEntailment": "not-verified"
+          }
+        ],
+        "bundleSha256": "5e2da60f42bf52ba8d2374b1886f24a1a30bcdfd2539fb76e4013e888f6d491b"
+      },
+      "rejections": {
+        "staleApproval": "Skill Factory: Stale or mismatched plan. Prepare and review it again",
+        "absentCitation": "Skill Factory: Evidence quote is absent from approved source: studio",
+        "ambiguousCitation": "Skill Factory: Evidence quote is ambiguous in approved source: studio. Supply more exact context"
+      }
+    }
+  }
+}

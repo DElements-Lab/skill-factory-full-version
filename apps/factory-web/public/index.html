@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152a37">
+  <title>Skill Factory · DElements Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <div class="brand"><span class="monogram" aria-hidden="true">D<span>e</span></span> DElements Lab</div>
+      <span class="local"><span aria-hidden="true"></span> Bản cục bộ</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>Skill Factory</h1><p>Tạo kỹ năng từ quy trình Markdown. Duyệt từng bước trước khi tải gói cho trợ lý của bạn.</p></div>
+      <button type="button" id="sample" class="secondary">Điền mẫu Blender</button>
+    </div>
+    <div class="workspace">
+      <form id="request" class="panel">
+        <div class="panel-title"><h2>Yêu cầu tạo kỹ năng</h2></div>
+        <div class="panel-body form-stack">
+          <div><label for="goal">Quy trình cần dùng</label><input id="goal" maxlength="2000" required placeholder="Ví dụ: Blender GLB export" aria-describedby="goal-help"><p class="hint" id="goal-help">Nhập đúng tiêu đề <code>##</code> trong tài liệu. Ngăn cách nhiều quy trình bằng dấu chấm phẩy.</p></div>
+          <div class="field-row">
+            <div><label for="host">Trợ lý đích</label><input id="host" list="hosts" value="Codex" maxlength="120" required><datalist id="hosts"><option value="Codex"></option><option value="Gemini"></option></datalist></div>
+            <div><label for="caps">Khả năng có sẵn</label><input id="caps" placeholder="blender.export-glb" aria-describedby="caps-help"><p class="hint" id="caps-help">Ngăn cách bằng dấu phẩy.</p></div>
+          </div>
+          <section class="source-section" aria-labelledby="source-heading">
+            <div class="section-head"><h3 id="source-heading">Tài liệu nguồn</h3><button class="secondary small" id="add-files" type="button">Thêm tệp .md</button><input id="file-picker" type="file" multiple accept=".md,.markdown,text/markdown" hidden></div>
+            <p class="hint">Dán Markdown hoặc chọn tệp. Tối đa 8 tài liệu, tổng yêu cầu 512 KiB.</p>
+            <div id="sources"></div>
+            <details class="syntax"><summary>Định dạng quy trình</summary><p>Giữ các nhãn tiếng Anh như mẫu. Mỗi bước đánh số cần có một dòng <code>Check:</code> ngay sau. <code>Requires:</code> là tùy chọn.</p><pre>## Tên quy trình
+Trigger: Khi nào cần thực hiện
+Outcome: Kết quả cần đạt
+Requires: ma-kha-nang
+1. Hành động đầu tiên.
+Check: Điều kiện xác nhận bước này đạt.</pre></details>
+          </section>
+          <div><button class="primary" id="analyze" type="submit">Phân tích tài liệu</button><p id="request-status" class="status" role="status"></p></div>
+        </div>
+      </form>
+      <section class="panel results" aria-labelledby="plan-heading">
+        <div class="panel-title"><h2 id="plan-heading">Đề xuất kỹ năng</h2></div>
+        <div class="panel-body" id="results"></div>
+        <p class="status result-status" id="build-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

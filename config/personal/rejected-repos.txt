@@ -1,0 +1,10 @@
+# Repositories the review rejected: links to them are removed from every skill (layer 1).
+# One "owner/repo" per line, any case. Source: IT Knowledge package of 10/11/2026, fresh_review.recommendation = reject.
+alessandroz/lazagne
+cuckoosandbox/cuckoo
+google/tink
+itbrowser-net/undetectable-fingerprint-browser
+neo23x0/loki
+thehive-project/thehive
+twigpine/openclaude
+wechatpay-apiv3/wechatpay-apache-httpclient

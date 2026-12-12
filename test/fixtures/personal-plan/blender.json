@@ -1,0 +1,67 @@
+{
+  "request": {
+    "id": "catalog-delivery-pilot",
+    "ownerId": "synthetic-member",
+    "goal": "Deliver a Blender catalog model and reuse the team's preview workflow.",
+    "host": "synthetic-blender-agent",
+    "capabilities": ["blender.export-glb", "blender.render"],
+    "allowedSourceIds": ["mixed-handbook"],
+    "jobs": [
+      {
+        "name": "blender-deliver-catalog-glb",
+        "trigger": "A catalog model is ready for delivery",
+        "outcome": "A checked GLB of the delivery collection",
+        "requiredCapabilities": ["blender.export-glb"],
+        "requiredRules": ["blender.preflight", "blender.export"],
+        "acceptanceCases": ["Missing textures stop the export.", "The GLB contains only meshes from the delivery collection."]
+      },
+      {
+        "name": "blender-render-product-preview",
+        "trigger": "A reviewer requests a product preview",
+        "outcome": "A PNG preview from the approved camera",
+        "requiredCapabilities": ["blender.render"],
+        "requiredRules": ["blender.preview"],
+        "acceptanceCases": ["A preview request produces one PNG from the approved camera."]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "mixed-handbook",
+      "revision": "handbook-pilot-v1",
+      "sections": [
+        {
+          "id": "mesh-check",
+          "rules": ["blender.preflight"],
+          "text": "Check that the delivery collection has at least one mesh and every required texture resolves."
+        },
+        {
+          "id": "identity-check",
+          "rules": ["kyc.document"],
+          "text": "The KYC reviewer requests an identity document before onboarding a customer."
+        },
+        {
+          "id": "catalog-export",
+          "rules": ["blender.export"],
+          "text": "Export only the delivery collection as catalog.glb using the project preset."
+        },
+        {
+          "id": "preview-render",
+          "rules": ["blender.preview"],
+          "text": "Use the approved camera and render a single PNG preview."
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "id": "team-render-preview",
+      "revision": "preview-pilot-v2",
+      "name": "blender-render-product-preview",
+      "trigger": "A reviewer requests a product preview",
+      "outcome": "A PNG preview from the approved camera",
+      "capabilities": ["blender.render"],
+      "rules": ["blender.preview"]
+    }
+  ]
+}

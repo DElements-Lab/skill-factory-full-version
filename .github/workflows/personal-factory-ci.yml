@@ -1,0 +1,61 @@
+name: Personal Factory CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Full Factory (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the personal workflows and extracted installation
+        run: node --test "test/*.test.mjs"
+
+  installer:
+    name: Package Full Factory
+    needs: test
+    if: >-
+      github.repository == 'DElements-Lab/skill-factory-full-version' &&
+      github.event.repository.private == true &&
+      (github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and check the installer
+        run: |
+          node tools/package-personal-factory.mjs "$RUNNER_TEMP/factory-package"
+          cd "$RUNNER_TEMP/factory-package"
+          sha256sum --check SHA256SUMS
+      - name: Upload the installer and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: personal-skill-factory-full
+          path: |
+            ${{ runner.temp }}/factory-package/personal-skill-factory.zip
+            ${{ runner.temp }}/factory-package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

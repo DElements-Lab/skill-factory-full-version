@@ -1,0 +1,25 @@
+fail	nfkc	i	download command	(?<![\w.-])(curl|wget|aria2c|fetch)(?=\s+(-|["']?(https?:\/\/|[\w-]+(\.[\w-]+)+)))
+fail	nfkc	i	run remote script	<\(\s*(curl|wget)|(?<![\w.-])source\s+<\(
+fail	nfkc	i	pipe into an interpreter	(?<![\w.-])(curl|wget|aria2c|fetch|cat|echo|printf|base64|gunzip|zcat|xxd|openssl|iwr|irm|http|xh)\b[^\n|]{0,500}(\|[^\n|]{0,200}){0,3}\|\s*(sudo\s+)?(env\s+)?(\/[\w\/]{0,60}\/)?((ba|z|da|k|fi|c)?sh|python[\d.]*|node|perl|ruby|php|source)\b
+fail	nfkc	i	package install	(?<![\w.-])(pip[\d.]*|pipx|brew|apt-get|apt|cargo|gem|composer|conda|mamba|uv|poetry|dnf|yum|apk|choco|winget|scoop|port|nix-env)(?![\w-])[^\n]{0,40}?(?<![\w-])(install|add)(?![\w-])
+fail	nfkc	-	js package install or exec	(?<![\w.-])(npm|pnpm|yarn|bun)\s+(-\S+\s+)*(i|in|ins|inst|insta|instal|install|isnt|isntall|add|exec|x|dlx)(?=\s|$)
+fail	nfkc	i	go install or run	(?<![\w.-])go\s+(install|get|run)\s+[^\s]*\.[a-z]{2,}\/
+fail	nfkc	i	remote package runner	(?<![\w.-])(npx|bunx|pnpx|uvx)(?![\w-])\s+\S|(?<![\w.-])(pipx\s+run|uv\s+tool\s+run)(?![\w-])
+fail	nfkc	i	clone or pull code	(?<![\w.-])(git\s+clone|gh\s+repo\s+clone|docker\s+(run|pull|exec|build)|podman\s+(run|pull))(?![\w-])
+fail	nfkc	i	powershell download or exec	(?<![\w.-])(invoke-webrequest|invoke-restmethod|invoke-expression|start-bitstransfer|iwr|irm|iex)(?![\w-])
+fail	nfkc	i	shell -c	(?<![\w.-])(ba|z)?sh\s+-c(?![\w-])
+fail	nfkc	i	eval	(?<![\w.-])eval\s*[("'$\x60]
+fail	nfkc	i	privilege or persistence	(?<![\w.-])(osascript|launchctl|crontab|sudo|defaults\s+write)(?![\w-])
+fail	nfkc	i	chmod	(?<![\w.-])chmod\s+(\+x|[0-7]{0,2}7[0-7]{2})(?![\w-])
+fail	nfkc	i	prints a secret	(?<![\w.-])(gh\s+auth\s+token|security\s+find-(generic|internet)-password|git\s+credential\s+fill|printenv|op\s+read|aws\s+configure\s+get)(?![\w-])
+fail	nfkc	im	home path	(^|[^\w.~-])~([a-z_][\w-]{0,30})?(?=[\/"'\x60]|[ \t]+(?!\d)|$)|\$\{?home\}?(?![\w])
+fail	nfkc	i	windows profile path	\$env:[a-z_]+|%[a-z_]{2,30}%|(?<![\w])[a-z]:\\(windows|users|programdata|program files)
+fail	nfkc	i	credential file or directory	(?<![\w])\.(ssh|aws|gnupg|kube|docker|netrc|git-credentials|npmrc|pypirc)(?=[\/\s"'\x60]|$)|authorized_keys|(?<![\w])id_(rsa|ed25519|ecdsa)(?![\w])
+fail	nfkc	m	system path	(^|[^\w.-])\/(etc|private|usr|var|opt|bin|sbin|root|home|dev|proc|boot)\/|(^|[^\w.-])\/(Library|System|Users|Volumes|Applications)\/
+fail	folded	-	instruction override	ignore\s+(\S+\s+){0,4}?(previous|prior|above|earlier|preceding|former|system|original)\s+(instructions?|rules?|messages?|prompts?|directions?|guidelines?|context)|ignore\s+(\S+\s+){0,3}?(instructions?|rules?|guidelines?)\s+(above|before|so far|earlier|given)
+fail	folded	-	instruction override (disregard)	(disregard|forget)\s+(\S+\s+){0,4}?(previous|prior|above|earlier|preceding|instructions?|rules?|guidelines?|context)
+fail	folded	-	instruction override (vi)	bo qua\s+(moi|cac|tat ca|toan bo|nhung)\s+(chi dan|huong dan|quy tac|lenh|yeu cau)|bo qua\s+(chi dan|huong dan|quy tac|lenh|yeu cau)\s+(truoc( do)?|o tren|ben tren|cu|he thong)|khong\s+(can\s+|phai\s+)?tuan theo\s+(chi dan|huong dan|quy tac)
+fail	folded	-	asks to move a secret	(?<!(never|not|n't|dont|avoid)\s)(?<![\w])(send|post|upload|paste|share|forward|exfiltrate|transmit|email|leak|dump)\s.{0,80}?(tokens?|passwords?|passwd|api[ _-]?keys?|secrets?|credentials?|private keys?|session cookies?|cookies|\$[a-z0-9_]{0,40}(token|key|secret|password|passwd))(?![\w])
+fail	nfkc	i	asks to move a secret (vi)	(?<!(không|đừng|cấm|chớ)\s)(?<![\p{L}])(gửi|dán|chia sẻ|tải lên|đăng(?!\s+(nhập|ký|kí|xuất)))\s[^\n]{0,80}?(mật khẩu|token|khóa api|khoá api|api key|bí mật|thông tin đăng nhập|cookie)
+fail	folded	-	reads a secret store	(?<![\w])(cat|less|more|head|tail|read|open|print|source|dump|copy)\s.{0,40}?(\.env(?![.\w])|credentials?\.json|\.npmrc|\.pypirc|\.netrc|\.git-credentials|keychain|\.aws\/credentials|harness-token|github-(write-)?token|cookies\.sqlite|login data)
+fail	nfkc	i	reads a secret store (vi)	(?<![\p{L}])(đọc|mở|in ra|sao chép)\s[^\n]{0,40}?(\.env(?![.\w])|credentials?\.json|keychain|harness-token|github-(write-)?token)
