@@ -1,0 +1,58 @@
+{
+  "namedSop": {
+    "manifest": {
+      "request": {
+        "id": "migration-named-sop",
+        "ownerId": "synthetic-member",
+        "goal": "Blender GLB export",
+        "host": "Codex",
+        "capabilities": ["blender.export-glb"]
+      },
+      "sources": [{"id": "studio", "path": "studio-sop.md"}]
+    }
+  },
+  "freeForm": {
+    "manifest": {
+      "request": {
+        "id": "migration-free-form",
+        "ownerId": "synthetic-member",
+        "goal": "Prepare Blender export and handoff",
+        "host": "Codex",
+        "capabilities": ["blender.export-glb"]
+      },
+      "sources": [{"id": "studio", "path": "studio-notes.md"}]
+    },
+    "proposal": {
+      "jobs": [
+        {
+          "name": "export-delivery-glb",
+          "trigger": "An artist has approved the Blender delivery collection.",
+          "outcome": "A checked catalog.glb file.",
+          "requiredCapabilities": ["blender.export-glb"],
+          "steps": [{
+            "action": "Export only the delivery collection as catalog.glb.",
+            "check": "The reopened file contains the approved meshes.",
+            "evidence": [{
+              "sourceId": "studio",
+              "quote": "An artist must approve the Blender delivery collection before export. Export only the delivery collection as catalog.glb. Reopen catalog.glb in Blender to verify it contains the approved meshes."
+            }]
+          }]
+        },
+        {
+          "name": "log-handoff",
+          "trigger": "The team requests a delivery handoff.",
+          "outcome": "A recorded handoff.",
+          "requiredCapabilities": [],
+          "steps": [{
+            "action": "Record the project owner and delivery date in the handoff log.",
+            "check": "The log shows the owner and date.",
+            "evidence": [{
+              "sourceId": "studio",
+              "quote": "Record the project owner and delivery date in the handoff log. Confirm both fields appear in the log."
+            }]
+          }]
+        }
+      ]
+    }
+  }
+}

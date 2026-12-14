@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Personal skill planning request, version 1",
+  "type": "object",
+  "description": "Trusted adapter envelope. The caller resolves member identity, authorizes source IDs, and supplies only the member-visible catalog. The local command does not authenticate these assertions or fetch remote sources. Jobs and rule labels have already been reviewed.",
+  "required": ["request", "sources", "catalog"],
+  "properties": {
+    "version": { "const": 1 },
+    "request": {
+      "type": "object",
+      "required": ["id", "ownerId", "goal", "host", "capabilities", "allowedSourceIds", "jobs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "ownerId": { "$ref": "#/$defs/text" },
+        "goal": { "$ref": "#/$defs/text" },
+        "host": { "$ref": "#/$defs/text" },
+        "capabilities": { "$ref": "#/$defs/texts" },
+        "allowedSourceIds": { "$ref": "#/$defs/texts" },
+        "jobs": { "type": "array", "items": { "$ref": "#/$defs/job" } }
+      }
+    },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "catalog": { "type": "array", "items": { "$ref": "#/$defs/catalogEntry" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "id": { "type": "string", "pattern": "^\\S(?:[\\s\\S]*\\S)?$" },
+    "jobIdentity": {
+      "type": "object",
+      "required": ["name", "trigger", "outcome"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+        "trigger": { "$ref": "#/$defs/text" },
+        "outcome": { "$ref": "#/$defs/text" }
+      }
+    },
+    "job": {
+      "$ref": "#/$defs/jobIdentity",
+      "required": ["requiredCapabilities", "requiredRules", "acceptanceCases"],
+      "properties": {
+        "requiredCapabilities": { "$ref": "#/$defs/texts" },
+        "requiredRules": { "$ref": "#/$defs/texts" },
+        "acceptanceCases": { "$ref": "#/$defs/texts" }
+      }
+    },
+    "catalogEntry": {
+      "$ref": "#/$defs/jobIdentity",
+      "required": ["id", "revision", "capabilities", "rules"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "revision": { "$ref": "#/$defs/text" },
+        "capabilities": { "$ref": "#/$defs/texts" },
+        "rules": { "$ref": "#/$defs/texts" },
+        "base": {
+          "type": "object",
+          "description": "Owner-authorized prior personal SKILL.md. Updates require its exact digest.",
+          "required": ["skillText", "sha256"],
+          "properties": {
+            "skillText": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "A revision-pinned source. IDs must be unique within their collection. Supply preclassified sections or inline Markdown with reviewed title-to-rule bindings.",
+      "required": ["id", "revision"],
+      "oneOf": [{ "required": ["sections"] }, { "required": ["markdown", "bindings"] }],
+      "dependentRequired": { "markdown": ["bindings"], "bindings": ["markdown"] },
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "revision": { "$ref": "#/$defs/text" },
+        "sourceDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Optional SHA-256 of the original complete document in a normalized source snapshot. Inline Markdown is hashed by the adapter." },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+        "markdown": { "type": "string" },
+        "bindings": { "type": "array", "items": { "$ref": "#/$defs/binding" } }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": ["id", "rules", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "rules": { "$ref": "#/$defs/texts" },
+        "text": { "type": "string" },
+        "locator": { "$ref": "#/$defs/text" }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "required": ["id", "heading", "rules"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "$ref": "#/$defs/text", "description": "Unique, case-sensitive ATX heading title." },
+        "rules": { "$ref": "#/$defs/texts", "minItems": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Full member manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "sources"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ownerId",
+        "goal",
+        "host",
+        "capabilities"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "\\S" },
+        "ownerId": { "type": "string", "pattern": "\\S" },
+        "goal": { "type": "string", "pattern": "\\S" },
+        "host": { "type": "string", "pattern": "\\S" },
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "\\S" }
+        },
+        "allowedSkillNames": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^\\S(?:[\\s\\S]*\\S)?$" },
+          "path": { "type": "string", "pattern": "\\S" },
+          "use": {
+            "enum": [
+              "sop-only",
+              "proposal"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "catalogPath": { "type": "string", "pattern": "\\S" }
+  }
+}

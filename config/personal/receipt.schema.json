@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Full private export receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "status",
+    "planHash",
+    "skills"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "const": "Preview"
+    },
+    "planHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "factoryVersion": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "status",
+          "name",
+          "requestId",
+          "ownerId",
+          "host",
+          "planHash",
+          "candidateId",
+          "sourceSnapshotHash",
+          "catalogSnapshotHash",
+          "steps",
+          "skillSha256",
+          "archiveSha256",
+          "verification"
+        ],
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "status": {
+            "const": "Preview"
+          },
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+          "requestId": { "type": "string", "pattern": "\\S" },
+          "ownerId": { "type": "string", "pattern": "\\S" },
+          "host": { "type": "string", "pattern": "\\S" },
+          "planHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "candidateId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "sourceSnapshotHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "catalogSnapshotHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "number",
+                "check",
+                "evidence"
+              ],
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "check": { "type": "string", "pattern": "\\S" },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "rule",
+                      "sourceId",
+                      "revision",
+                      "sectionId",
+                      "locator",
+                      "sha256"
+                    ],
+                    "properties": {
+                      "rule": { "type": "string", "pattern": "\\S" },
+                      "sourceId": { "type": "string", "pattern": "\\S" },
+                      "revision": { "type": "string", "pattern": "\\S" },
+                      "sectionId": { "type": "string", "pattern": "\\S" },
+                      "locator": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                    }
+                  },
+                  "minItems": 1
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "skillSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "archiveSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourceText",
+              "package",
+              "targetHost"
+            ],
+            "properties": {
+              "sourceText": {
+                "const": "matched"
+              },
+              "package": {
+                "const": "validated"
+              },
+              "targetHost": {
+                "const": "pending"
+              }
+            }
+          },
+          "updateBase": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "revision",
+              "sha256",
+              "preservedChecks"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "\\S" },
+              "revision": { "type": "string", "pattern": "\\S" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "preservedChecks": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "\\S" }
+              }
+            }
+          },
+          "proposalEvidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "derivedSourceId",
+              "sourceEntailment",
+              "steps"
+            ],
+            "properties": {
+              "kind": {
+                "const": "ai-derived-sop"
+              },
+              "derivedSourceId": { "type": "string", "pattern": "\\S" },
+              "sourceEntailment": {
+                "const": "not-verified"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number",
+                    "spans"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 12
+                    },
+                    "spans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "sourceId",
+                          "revision",
+                          "sourceSha256",
+                          "startByte",
+                          "endByte",
+                          "firstLine",
+                          "lastLine",
+                          "sha256"
+                        ],
+                        "properties": {
+                          "sourceId": { "type": "string", "pattern": "\\S" },
+                          "revision": { "type": "string", "pattern": "\\S" },
+                          "sourceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                          "startByte": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "endByte": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "firstLine": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "lastLine": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                        }
+                      },
+                      "minItems": 1
+                    }
+                  }
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "reviewedStepIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "description": "Required for AI proposals in exact step order. Omit for named SOPs."
+          }
+        },
+        "dependentRequired": {
+          "proposalEvidence": [
+            "reviewedStepIds"
+          ],
+          "reviewedStepIds": [
+            "proposalEvidence"
+          ]
+        }
+      },
+      "minItems": 1
+    },
+    "bundleSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "if": {
+    "properties": {
+      "skills": {
+        "minItems": 2
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "bundleSha256"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "bundleSha256"
+      ]
+    }
+  }
+}

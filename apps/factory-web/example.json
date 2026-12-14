@@ -1,0 +1,9 @@
+{
+  "goal": "Prepare the Blender GLB export for delivery.",
+  "host": "Codex",
+  "capabilities": ["blender.export-glb"],
+  "sources": [{
+    "name": "studio-handbook.md",
+    "markdown": "## Blender GLB export\nTrigger: A Blender delivery collection is ready for export.\nOutcome: A verified catalog.glb file.\nRequires: blender.export-glb\n1. Inspect the meshes and resolve missing textures in the delivery collection.\nCheck: The collection has at least one mesh and every required texture resolves.\n2. Export only the delivery collection as catalog.glb using the project preset.\nCheck: The exported file contains only the approved delivery meshes.\n\n## KYC review\nTrigger: A customer onboarding case is ready for review.\nOutcome: An identity verification record.\n1. Review the identity document supplied for the onboarding case.\nCheck: The record contains an identity review decision.\n"
+  }]
+}

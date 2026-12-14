@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Personal skill review plan, version 1",
+  "description": "Private plan derived from the caller's authorized snapshot. The plan includes admitted source text. Verify owner, current access and the selected plan hash again before building.",
+  "type": "object",
+  "required": ["version", "engineVersion", "requestId", "ownerId", "goal", "host", "requestHash", "sourceSnapshotHash", "catalogSnapshotHash", "planHash", "sourceCoverage", "candidates", "counts"],
+  "properties": {
+    "version": { "const": 1 },
+    "engineVersion": { "const": "personal-plan/1" },
+    "requestId": { "$ref": "#/$defs/text" },
+    "ownerId": { "$ref": "#/$defs/text" },
+    "goal": { "$ref": "#/$defs/text" },
+    "host": { "$ref": "#/$defs/text" },
+    "requestHash": { "$ref": "#/$defs/hash" },
+    "sourceSnapshotHash": { "$ref": "#/$defs/hash" },
+    "catalogSnapshotHash": { "$ref": "#/$defs/hash" },
+    "planHash": { "$ref": "#/$defs/hash" },
+    "factoryVersion": { "$ref": "#/$defs/hash" },
+    "sourceCoverage": {
+      "type": "object",
+      "required": ["availableSourceIds", "unavailableSourceIds"],
+      "properties": {
+        "availableSourceIds": { "$ref": "#/$defs/texts" },
+        "unavailableSourceIds": { "$ref": "#/$defs/texts" }
+      }
+    },
+    "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
+    "counts": {
+      "type": "object",
+      "required": ["Create", "Reuse", "Update", "Blocked"],
+      "propertyNames": { "$ref": "#/$defs/disposition" },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "texts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "disposition": { "enum": ["Create", "Reuse", "Update", "Blocked"] },
+    "candidate": {
+      "type": "object",
+      "required": ["id", "name", "trigger", "outcome", "requiredCapabilities", "requiredRules", "acceptanceCases", "evidence", "catalogTarget", "disposition", "reason"],
+      "properties": {
+        "id": { "$ref": "#/$defs/hash" },
+        "name": { "$ref": "#/$defs/name" },
+        "trigger": { "$ref": "#/$defs/text" },
+        "outcome": { "$ref": "#/$defs/text" },
+        "requiredCapabilities": { "$ref": "#/$defs/texts" },
+        "requiredRules": { "$ref": "#/$defs/texts" },
+        "acceptanceCases": { "$ref": "#/$defs/texts" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "catalogTarget": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/target" }] },
+        "buildable": { "type": "boolean" },
+        "buildPreflight": {
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "enum": ["passed", "blocked", "not-applicable"] },
+            "reason": { "$ref": "#/$defs/text" }
+          },
+          "if": { "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reason"] }
+        },
+        "disposition": { "$ref": "#/$defs/disposition" },
+        "reason": { "$ref": "#/$defs/text" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["id", "revision", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "revision": { "$ref": "#/$defs/text" },
+        "name": { "$ref": "#/$defs/name" },
+        "baseSha256": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["rule", "sourceId", "sourceRevision", "sectionId", "text", "sha256"],
+      "properties": {
+        "rule": { "$ref": "#/$defs/text" },
+        "sourceId": { "$ref": "#/$defs/text" },
+        "sourceRevision": { "$ref": "#/$defs/text" },
+        "sectionId": { "$ref": "#/$defs/text" },
+        "text": { "$ref": "#/$defs/text" },
+        "locator": { "$ref": "#/$defs/text" },
+        "sha256": { "$ref": "#/$defs/hash" }
+      }
+    }
+  }
+}

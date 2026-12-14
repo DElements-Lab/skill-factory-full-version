@@ -1,0 +1,75 @@
+name: Personal Factory CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Full Factory (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the personal workflows and extracted installation
+        run: node --test "test/*.test.mjs"
+      - name: Check out the pinned M1 baseline for rollback
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 513a1a83d217255db4f65e4665228686491a7560
+          path: .m1-baseline
+          persist-credentials: false
+      - name: Verify fresh install, CLI and portal parity, upgrade and rollback
+        shell: bash
+        run: |
+          node .m1-baseline/tools/package-personal-factory.mjs "$RUNNER_TEMP/m1-package"
+          node tools/package-personal-factory.mjs "$RUNNER_TEMP/current-package"
+          node tools/verify-operations.mjs "$RUNNER_TEMP/current-package" "$RUNNER_TEMP/m1-package"
+
+  installer:
+    name: Package Full Factory
+    needs: test
+    if: >-
+      github.repository == 'DElements-Lab/skill-factory-full-version' &&
+      github.event.repository.private == true &&
+      (github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and check the installer
+        run: |
+          node tools/package-personal-factory.mjs "$RUNNER_TEMP/factory-package"
+          cd "$RUNNER_TEMP/factory-package"
+          sha256sum --check SHA256SUMS
+          unzip -q personal-skill-factory.zip
+          node personal-skill-factory/tools/verify-operations.mjs
+      - name: Upload the installer and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: personal-skill-factory-full
+          path: |
+            ${{ runner.temp }}/factory-package/personal-skill-factory.zip
+            ${{ runner.temp }}/factory-package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
