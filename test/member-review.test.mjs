@@ -142,3 +142,46 @@ test("a single invalid choice prevents partial publication in a multi-skill expo
   selections[1].reviewedStepIds.pop();
   fail(build({ planHash: plan.planHash, selections }), /reviewedStepIds/);
 });
+
+test("sop-only sources require direct terminal review and never appear in agent output", t => {
+  const { cwd, manifest, save } = trial(t);
+  manifest.sources[0].use = "sop-only";
+  delete manifest.request.allowedSkillNames;
+  save("input.json", manifest);
+  save("studio.md", [
+    "## Blender GLB export", "Trigger: Member requests export of confidentialMarker.",
+    "Outcome: A cleared delivery.", "1. Inspect confidentialMarker before export.", "Check: Asset approval exists.",
+  ].join("\n"));
+  for (const [mode, ...args] of [["prepare"], ["review", "choice.json"], ["build", "choice.json", "output"]]) {
+    const r = spawnSync(process.execPath, [cli, mode, "input.json", ...args], { cwd, encoding: "utf8", timeout: 10000 });
+    assert.doesNotMatch(r.stdout + r.stderr, /confidentialMarker/);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /sop-only/);
+  }
+  assert.ok(!existsSync(join(cwd, "choice.json")) && !existsSync(join(cwd, "output")));
+});
+
+test("choosing one of two proposed tasks writes only that skill with its own evidence", t => {
+  const { manifest, proposal, job, run, build, cwd } = trial(t);
+  delete manifest.request.allowedSkillNames;
+  const other = structuredClone(job);
+  other.name = "check-clearance";
+  other.trigger = "Review asset clearance.";
+  other.outcome = "A checked approval record.";
+  other.steps.pop();
+  proposal.jobs.push(other);
+  const { plan, evidence } = JSON.parse(run("prepare").stdout);
+  assert.equal(plan.counts.Create, 2);
+  const candidate = plan.candidates.find(c => c.name === other.name);
+  const selection = { candidateId: candidate.id,
+    reviewedStepIds: evidence.steps.filter(step => step.name === candidate.name).map(step => step.sectionId) };
+  const result = build({ planHash: plan.planHash, selections: [selection] });
+  assert.equal(result.status, 0, result.stderr);
+  const folder = join(cwd, "output/result");
+  const receipt = JSON.parse(readFileSync(join(folder, "receipt.json")));
+  assert.deepEqual(receipt.skills.map(s => s.name), ["check-clearance"]);
+  assert.deepEqual(receipt.skills[0].reviewedStepIds, selection.reviewedStepIds);
+  assert.ok(existsSync(join(folder, "skills/check-clearance.zip")));
+  assert.ok(!existsSync(join(folder, "skills/export-blender-glb.zip")));
+  assert.ok(!existsSync(join(folder, "bundle.zip")));
+});

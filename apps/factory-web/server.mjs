@@ -5,8 +5,7 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { discoverPersonalRequest } from "../../lib/personal/discover.mjs";
 import { bindRelease, verifyInstallation } from "../../lib/personal/install.mjs";
-import { planFromEnvelope } from "../../lib/personal/request.mjs";
-import { buildPersonalSkill } from "../../lib/personal/build.mjs";
+import { buildPersonalSkill, planWithBuildability } from "../../lib/personal/build.mjs";
 import { sha256 } from "../../lib/skillfile.mjs";
 
 const LIMIT = 512 * 1024;
@@ -70,8 +69,17 @@ function sendJson(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function createLocalPortal({ catalog = [] } = {}) {
-  if (!Array.isArray(catalog)) throw new Error("Local catalog must be an array of pinned skills");
+export function createLocalPortal({ catalog: entries = [], catalogPath } = {}) {
+  if (!Array.isArray(entries)) throw new Error("Local catalog must be an array of pinned skills");
+  function readCatalog() {
+    try {
+      const catalog = catalogPath ? JSON.parse(readFileSync(catalogPath, "utf8").replace(/^\uFEFF/u, "")) : entries;
+      if (!Array.isArray(catalog)) throw new TypeError();
+      return { catalog, digest: sha256(JSON.stringify(catalog)) };
+    } catch {
+      throw failure(409, "Không đọc được danh mục. Kiểm tra tệp và phân tích lại.");
+    }
+  }
   const plans = new Map();
   function prune() {
     for (const [key, record] of plans) if (record.expires <= Date.now()) plans.delete(key);
@@ -99,12 +107,13 @@ export function createLocalPortal({ catalog = [] } = {}) {
         throw failure(409, "Phiên bản Factory đã đổi. Hãy khởi động lại và duyệt kế hoạch mới.");
       }
       if (req.url === "/api/plan") {
+        const { catalog, digest } = readCatalog();
         const handle = randomBytes(24).toString("hex");
         const input = makeRequest(body, randomBytes(16).toString("hex"), catalog);
-        const { plan, build } = bindRelease(planFromEnvelope(input), [],
+        const { plan, build } = bindRelease(planWithBuildability(input), [],
           (selection) => buildPersonalSkill(input, selection), factoryVersion);
         if (plans.size >= MAX_PLANS) plans.delete(plans.keys().next().value);
-        plans.set(handle, { build, receipts: new Map(), expires: Date.now() + TTL, busy: false });
+        plans.set(handle, { build, digest, receipts: new Map(), expires: Date.now() + TTL, busy: false });
         const updateBases = {};
         for (const row of plan.candidates) {
           if (row.disposition !== "Update" || !row.catalogTarget?.baseSha256) continue;
@@ -116,6 +125,10 @@ export function createLocalPortal({ catalog = [] } = {}) {
       }
       const record = plans.get(body?.handle);
       if (!record || record.expires <= Date.now()) throw failure(404, "Đề xuất đã hết hạn. Hãy phân tích lại.");
+      if (record.digest !== readCatalog().digest) {
+        plans.delete(body.handle);
+        throw failure(409, "Danh mục đã thay đổi. Hãy phân tích và duyệt lại.");
+      }
       const fields = ["handle", "planHash", "candidateId", "baseSha256"];
       if (req.url === "/api/receipt") fields.push("receiptId");
       if (Object.keys(body).some((key) => !fields.includes(key))) throw failure(422, "Lựa chọn có trường không hợp lệ.");
@@ -156,7 +169,6 @@ const entry = process.argv[1];
 if (entry && existsSync(entry) && realpathSync.native(entry) === realpathSync.native(fileURLToPath(import.meta.url))) {
   const port = Number(process.env.PORT ?? 4173);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("PORT must be between 0 and 65535");
-  const catalog = process.env.SKILL_FACTORY_CATALOG ? JSON.parse(readFileSync(process.env.SKILL_FACTORY_CATALOG, "utf8")) : [];
-  const server = createLocalPortal({ catalog });
+  const server = createLocalPortal({ catalogPath: process.env.SKILL_FACTORY_CATALOG });
   server.listen(port, "127.0.0.1", () => console.log("Skill Factory: http://127.0.0.1:" + server.address().port));
 }

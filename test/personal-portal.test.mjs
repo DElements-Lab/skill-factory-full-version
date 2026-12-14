@@ -109,3 +109,39 @@ test("a member can inspect the pinned base and approve an append-only personal u
   assert.notEqual(sha256(updated.data), baseSha256);
   assert.equal(catalog[0].base.skillText, skillText);
 });
+
+test("a changed, missing or revoked operator catalog invalidates the portal plan", async t => {
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const workspace = await mkdtemp(join(tmpdir(), "catalog "));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  const catalogPath = join(workspace, "catalog.json");
+  await writeFile(catalogPath, "[]");
+  const { post } = await portal(t, { catalogPath });
+  const { handle, plan } = await (await post("/api/plan", fixture)).json();
+  const [job] = plan.candidates;
+  const selection = { handle, planHash: plan.planHash, candidateId: job.id };
+  await writeFile(catalogPath, JSON.stringify([{ id: "glb", revision: "new", name: job.name, trigger: job.trigger,
+    outcome: job.outcome, capabilities: job.requiredCapabilities, rules: job.requiredRules }]));
+  assert.equal((await post("/api/build", selection)).status, 409);
+  const next = await (await post("/api/plan", fixture)).json();
+  assert.equal(next.plan.counts.Reuse, 1);
+  await writeFile(catalogPath, "corrupt");
+  assert.equal((await post("/api/plan", fixture)).status, 409);
+  await rm(catalogPath);
+  assert.equal((await post("/api/build", { handle: next.handle, planHash: next.plan.planHash,
+    candidateId: next.plan.candidates[0].id })).status, 409);
+  assert.equal((await post("/api/plan", fixture)).status, 409);
+});
+
+test("named SOP compiler preflight reports unusable prose before offering approval", async t => {
+  const { post } = await portal(t);
+  const broken = structuredClone(fixture);
+  broken.sources[0].markdown = broken.sources[0].markdown.replace("Inspect the meshes", "Inspect both meshes: the model and logo");
+  const { plan } = await (await post("/api/plan", broken)).json();
+  const [candidate] = plan.candidates;
+  assert.equal(candidate.disposition, "Create");
+  assert.equal(candidate.buildable, false);
+  assert.match(candidate.buildPreflight.reason, /plain-text line/);
+});

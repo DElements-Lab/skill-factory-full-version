@@ -3,11 +3,10 @@ import { mkdir, mkdtemp, readFile, realpath, rename, rm, rmdir, stat, writeFile 
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { bindManifest, checkManifest, checkProposal, checkScope, select } from "../lib/personal/contract.mjs";
 import { reviewInTerminal } from "../lib/personal/review.mjs";
-import { buildPersonalSkill } from "../lib/personal/build.mjs";
+import { buildPersonalSkill, planWithBuildability } from "../lib/personal/build.mjs";
 import { discoverPersonalRequest } from "../lib/personal/discover.mjs";
 import { bindRelease, memberOutput, verifyInstallation } from "../lib/personal/install.mjs";
 import { packagePersonalSkillSet } from "../lib/personal/package.mjs";
-import { planFromEnvelope } from "../lib/personal/request.mjs";
 import { sha256 } from "../lib/skillfile.mjs";
 
 const MAX_SOURCE_BYTES = 512 * 1024;
@@ -43,6 +42,10 @@ async function prepare(manifestPath, proposalPath) {
   const root = await realpath(dirname(resolve(manifestPath)));
   const manifest = await readJson(await memberFile(root, basename(manifestPath)));
   checkManifest(manifest, Boolean(proposalPath));
+  if (manifest.sources.some(source => source.use === "sop-only") &&
+      (mode === "prepare" || !process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY)) {
+    throw new Error("For sop-only material the member must run review and build directly in a local terminal, without prepare");
+  }
   const sources = [];
   const paths = new Set();
   let remaining = MAX_SOURCE_BYTES;
@@ -79,7 +82,7 @@ async function prepare(manifestPath, proposalPath) {
   }
   const input = discoverPersonalRequest({ ...manifest.request, sources, catalog });
   checkScope(manifest.request, input.request.jobs);
-  return prepareReview(planFromEnvelope(input), [], (selection) => buildPersonalSkill(input, selection));
+  return prepareReview(planWithBuildability(input), [], (selection) => buildPersonalSkill(input, selection));
 }
 
 async function publish(destination, results, plan) {

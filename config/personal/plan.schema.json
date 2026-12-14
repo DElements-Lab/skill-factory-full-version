@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Personal skill proposal, version 1",
+  "title": "Personal skill review plan, version 1",
   "description": "Private plan derived from the caller's authorized snapshot. The plan includes admitted source text. Verify owner, current access and the selected plan hash again before building.",
   "type": "object",
   "required": ["version", "engineVersion", "requestId", "ownerId", "goal", "host", "requestHash", "sourceSnapshotHash", "catalogSnapshotHash", "planHash", "sourceCoverage", "candidates", "counts"],
@@ -15,6 +15,7 @@
     "sourceSnapshotHash": { "$ref": "#/$defs/hash" },
     "catalogSnapshotHash": { "$ref": "#/$defs/hash" },
     "planHash": { "$ref": "#/$defs/hash" },
+    "factoryVersion": { "$ref": "#/$defs/hash" },
     "sourceCoverage": {
       "type": "object",
       "required": ["availableSourceIds", "unavailableSourceIds"],
@@ -50,6 +51,18 @@
         "acceptanceCases": { "$ref": "#/$defs/texts" },
         "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
         "catalogTarget": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/target" }] },
+        "buildable": { "type": "boolean" },
+        "buildPreflight": {
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "enum": ["passed", "blocked", "not-applicable"] },
+            "reason": { "$ref": "#/$defs/text" }
+          },
+          "if": { "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reason"] }
+        },
         "disposition": { "$ref": "#/$defs/disposition" },
         "reason": { "$ref": "#/$defs/text" }
       }

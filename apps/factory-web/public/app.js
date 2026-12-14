@@ -179,6 +179,11 @@ function showPlan() {
     }
     if (!candidate.evidence.length) steps.append(node("p", "Chưa có bước được dẫn nguồn.", "hint"));
     card.append(head, node("p", reasonText(candidate.reason), "reason"), terms);
+    if (candidate.buildable === false && candidate.buildPreflight?.status === "blocked") {
+      card.append(steps, node("p", "Chưa thể dựng gói. " + candidate.buildPreflight.reason, "error"));
+      results.append(card);
+      continue;
+    }
     if (candidate.disposition === "Update") {
       const target = candidate.catalogTarget;
       const original = current.updateBases?.[candidate.id];
