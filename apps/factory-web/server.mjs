@@ -4,6 +4,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { discoverPersonalRequest } from "../../lib/personal/discover.mjs";
+import { bindRelease, verifyInstallation } from "../../lib/personal/install.mjs";
 import { planFromEnvelope } from "../../lib/personal/request.mjs";
 import { buildPersonalSkill } from "../../lib/personal/build.mjs";
 import { sha256 } from "../../lib/skillfile.mjs";
@@ -11,6 +12,7 @@ import { sha256 } from "../../lib/skillfile.mjs";
 const LIMIT = 512 * 1024;
 const MAX_PLANS = 32;
 const TTL = 30 * 60 * 1000;
+const factoryVersion = verifyInstallation();
 const assets = new Map([
   ["/", ["./public/index.html", "text/html; charset=utf-8"]],
   ["/app.js", ["./public/app.js", "text/javascript; charset=utf-8"]],
@@ -89,16 +91,20 @@ export function createLocalPortal({ catalog = [] } = {}) {
         res.end(asset.body);
         return;
       }
-      if (req.method !== "POST" || !["/api/plan", "/api/build"].includes(req.url)) throw failure(404, "Không tìm thấy.");
+      if (req.method !== "POST" || !["/api/plan", "/api/build", "/api/receipt"].includes(req.url)) throw failure(404, "Không tìm thấy.");
       if (req.headers.origin !== "http://" + expectedHost) throw failure(403, "Yêu cầu phải đến từ trang Skill Factory này.");
       prune();
       const body = await jsonBody(req);
+      if (verifyInstallation() !== factoryVersion) {
+        throw failure(409, "Phiên bản Factory đã đổi. Hãy khởi động lại và duyệt kế hoạch mới.");
+      }
       if (req.url === "/api/plan") {
         const handle = randomBytes(24).toString("hex");
         const input = makeRequest(body, randomBytes(16).toString("hex"), catalog);
-        const plan = planFromEnvelope(input);
+        const { plan, build } = bindRelease(planFromEnvelope(input), [],
+          (selection) => buildPersonalSkill(input, selection), factoryVersion);
         if (plans.size >= MAX_PLANS) plans.delete(plans.keys().next().value);
-        plans.set(handle, { input, expires: Date.now() + TTL, busy: false });
+        plans.set(handle, { build, receipts: new Map(), expires: Date.now() + TTL, busy: false });
         const updateBases = {};
         for (const row of plan.candidates) {
           if (row.disposition !== "Update" || !row.catalogTarget?.baseSha256) continue;
@@ -110,17 +116,30 @@ export function createLocalPortal({ catalog = [] } = {}) {
       }
       const record = plans.get(body?.handle);
       if (!record || record.expires <= Date.now()) throw failure(404, "Đề xuất đã hết hạn. Hãy phân tích lại.");
+      const fields = ["handle", "planHash", "candidateId", "baseSha256"];
+      if (req.url === "/api/receipt") fields.push("receiptId");
+      if (Object.keys(body).some((key) => !fields.includes(key))) throw failure(422, "Lựa chọn có trường không hợp lệ.");
+      if (req.url === "/api/receipt") {
+        const saved = record.receipts.get(body.candidateId);
+        if (!saved || saved.id !== body.receiptId || saved.receipt.planHash !== body.planHash ||
+            saved.receipt.updateBase?.sha256 !== body.baseSha256) throw failure(404, "Không tìm thấy biên nhận đã chọn.");
+        sendJson(res, 200, { version: 1, status: "Preview", planHash: saved.receipt.planHash,
+          ...(factoryVersion && { factoryVersion }), skills: [saved.receipt] });
+        return;
+      }
       if (record.busy) throw failure(409, "Gói kỹ năng đang được dựng.");
       record.busy = true;
       try {
         const selection = { planHash: body.planHash, candidateId: body.candidateId };
         if (body.baseSha256 !== undefined) selection.baseSha256 = body.baseSha256;
-        const { archive, receipt } = await buildPersonalSkill(record.input, selection);
+        const { archive, receipt } = await record.build(selection);
+        const id = randomBytes(24).toString("hex");
+        record.receipts.set(receipt.candidateId, { id, receipt });
         res.writeHead(200, {
           "Content-Type": "application/zip", "Content-Length": archive.length,
           "Content-Disposition": 'attachment; filename="' + receipt.name + '.zip"',
           "X-Skill-SHA256": receipt.skillSha256, "X-Archive-SHA256": receipt.archiveSha256,
-          "X-Skill-Status": receipt.status,
+          "X-Skill-Status": receipt.status, "X-Receipt-Id": id,
         });
         res.end(archive);
       } finally { record.busy = false; }

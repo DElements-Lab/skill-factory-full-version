@@ -45,7 +45,10 @@ function summarize(plan) {
 }
 
 async function approvedBuild(cwd, plan, proposalArgs) {
-  const selections = plan.candidates.map(({ id }) => ({ candidateId: id }));
+  // M2 requires the operator to confirm the exact derived passages before export.
+  // Keep the original artifact and rejection fixtures unchanged.
+  const selections = plan.candidates.map(({ id, evidence }) => ({ candidateId: id,
+    ...(proposalArgs.length && { reviewedStepIds: evidence.map(passage => passage.sectionId) }) }));
   const choice = selections.length === 1 ? selections[0] : { selections };
   await writeFile(join(cwd, "selection.json"), JSON.stringify({ planHash: plan.planHash, ...choice }));
   const result = invoke(cwd, "build", "manifest.json", "selection.json", "output", ...proposalArgs);

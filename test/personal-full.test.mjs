@@ -99,11 +99,12 @@ test("reviewed prose can yield a multi-skill set with per-skill evidence and sta
     job("export-delivery-glb", "A delivery collection is ready", "A checked GLB file", first, "The GLB opens in Blender and contains the approved meshes."),
     job("log-handoff", "The team requests a handoff", "A recorded handoff", second, "The log shows the owner and date."),
   ] });
-  const { plan } = JSON.parse((await node(binary, "prepare", manifest, proposal)).stdout);
+  const { plan, evidence } = JSON.parse((await node(binary, "prepare", manifest, proposal)).stdout);
   assert.equal(plan.counts.Create, 2);
   assert.ok(plan.candidates.every(({ buildable }) => buildable));
   const selection = await json("selection.json", { planHash: plan.planHash,
-    selections: plan.candidates.map(({ id }) => ({ candidateId: id })) });
+    selections: plan.candidates.map(({ id, name }) => ({ candidateId: id,
+      reviewedStepIds: evidence.steps.filter(step => step.name === name).map(step => step.sectionId) })) });
   const dest = join(work, "output");
   await node(binary, "build", manifest, selection, dest, proposal);
   const files = contents(await readFile(join(dest, "result/bundle.zip")));

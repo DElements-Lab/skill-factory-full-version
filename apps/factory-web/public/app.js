@@ -11,6 +11,7 @@ const MAX_SOURCES = 8;
 let sourceNumber = 0;
 let current = null;
 let operation = null;
+let receiptUrl;
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -20,6 +21,10 @@ function node(tag, text, className) {
 }
 
 function status(id, message = "", error = false) {
+  if (id === "build-status" && receiptUrl) {
+    URL.revokeObjectURL(receiptUrl);
+    receiptUrl = undefined;
+  }
   const area = el(id);
   area.textContent = message;
   area.classList.toggle("error", error);
@@ -234,6 +239,19 @@ async function build(candidate, approval) {
     if (response.headers.get("Content-Type") !== "application/zip" || response.headers.get("X-Skill-Status") !== "Preview") {
       throw new Error("Kết quả chưa có gói ZIP Preview hợp lệ.");
     }
+    const proof = await fetch("/api/receipt", { method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...selection, receiptId: response.headers.get("X-Receipt-Id") }) });
+    await checkResponse(proof);
+    const receipt = await proof.json();
+    const bytes = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    const digest = Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, "0")).join("");
+    if (operation !== controller) return;
+    if (receipt.planHash !== selection.planHash || receipt.factoryVersion !== current.plan.factoryVersion ||
+        receipt.skills?.[0]?.candidateId !== selection.candidateId || receipt.skills[0].archiveSha256 !== digest ||
+        digest !== response.headers.get("X-Archive-SHA256")) {
+      throw new Error("Biên nhận không khớp gói ZIP đã duyệt.");
+    }
     const link = node("a");
     link.href = URL.createObjectURL(blob);
     link.download = candidate.name + ".zip";
@@ -242,6 +260,11 @@ async function build(candidate, approval) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
     status("build-status", "Đã tạo " + link.download + ". Hãy cài và kiểm tra gói Preview trong trợ lý đích.");
+    const evidence = node("a", "Tải biên nhận JSON");
+    receiptUrl = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2) + "\n"], { type: "application/json" }));
+    evidence.href = receiptUrl;
+    evidence.download = candidate.name + ".receipt.json";
+    el("build-status").append(" ", evidence);
   } catch (error) { report("build-status", controller, error); }
   finally { finish(controller); }
 }

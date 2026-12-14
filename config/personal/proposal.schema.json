@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Full proposed workflows v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "trigger",
+          "outcome",
+          "requiredCapabilities",
+          "steps"
+        ],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+          "trigger": { "type": "string", "pattern": "\\S" },
+          "outcome": { "type": "string", "pattern": "\\S" },
+          "requiredCapabilities": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "\\S" }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "check",
+                "evidence"
+              ],
+              "properties": {
+                "action": { "type": "string", "pattern": "\\S" },
+                "check": { "type": "string", "pattern": "\\S" },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "sourceId",
+                      "quote"
+                    ],
+                    "properties": {
+                      "sourceId": { "type": "string", "pattern": "\\S" },
+                      "quote": { "type": "string", "pattern": "\\S" }
+                    }
+                  },
+                  "minItems": 1
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 12
+          }
+        }
+      }
+    }
+  }
+}

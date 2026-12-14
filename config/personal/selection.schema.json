@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Full member selection v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planHash",
+        "candidateId"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "planHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "candidateId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "baseSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "reviewedStepIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "description": "Required for AI proposals in exact step order. Omit for named SOPs."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planHash",
+        "selections"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "planHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "selections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidateId"
+            ],
+            "properties": {
+              "candidateId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "baseSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "reviewedStepIds": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "minItems": 1,
+                "maxItems": 12,
+                "uniqueItems": true,
+                "description": "Required for AI proposals in exact step order. Omit for named SOPs."
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    }
+  ]
+}

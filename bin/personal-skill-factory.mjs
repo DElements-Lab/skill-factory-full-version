@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 import { mkdir, mkdtemp, readFile, realpath, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { bindManifest, checkManifest, checkProposal, checkScope, select } from "../lib/personal/contract.mjs";
+import { reviewInTerminal } from "../lib/personal/review.mjs";
 import { buildPersonalSkill } from "../lib/personal/build.mjs";
 import { discoverPersonalRequest } from "../lib/personal/discover.mjs";
+import { bindRelease, memberOutput, verifyInstallation } from "../lib/personal/install.mjs";
 import { packagePersonalSkillSet } from "../lib/personal/package.mjs";
 import { planFromEnvelope } from "../lib/personal/request.mjs";
 import { sha256 } from "../lib/skillfile.mjs";
 
-const RELEASE = new URL("../factory-version.json", import.meta.url);
 const MAX_SOURCE_BYTES = 512 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const SOURCE_EXTENSIONS = new Set([".md", ".markdown", ".txt"]);
@@ -37,31 +39,10 @@ async function memberFile(root, path) {
   return file;
 }
 
-async function bindRelease(plan, evidence, build) {
-  let release;
-  try {
-    release = JSON.parse(await readFile(RELEASE, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    return { plan, evidence, build };
-  }
-  if (!/^[a-f0-9]{64}$/.test(release.digest) || release.digest !== sha256(JSON.stringify(release.files))) {
-    throw new Error("The Factory package version record is invalid");
-  }
-  const planHash = sha256(JSON.stringify([plan.planHash, release.digest]));
-  return {
-    plan: { ...plan, planHash, factoryVersion: release.digest },
-    evidence,
-    build: (selection) => build({ ...selection, planHash: plan.planHash }),
-  };
-}
-
 async function prepare(manifestPath, proposalPath) {
   const root = await realpath(dirname(resolve(manifestPath)));
   const manifest = await readJson(await memberFile(root, basename(manifestPath)));
-  if (!manifest?.request || !Array.isArray(manifest.sources) || manifest.sources.length > 8) {
-    throw new Error("Provide a request and at most eight selected sources");
-  }
+  checkManifest(manifest, Boolean(proposalPath));
   const sources = [];
   const paths = new Set();
   let remaining = MAX_SOURCE_BYTES;
@@ -72,38 +53,33 @@ async function prepare(manifestPath, proposalPath) {
     }
     paths.add(file);
     const markdown = await readText(file, remaining);
+    if (!markdown.trim()) throw new Error("A selected source is empty");
     remaining -= Buffer.byteLength(markdown);
     sources.push({ id: source.id, markdown, revision: sha256(markdown) });
   }
   const catalog = manifest.catalogPath === undefined ? [] : await readJson(await memberFile(root, manifest.catalogPath));
+  function prepareReview(plan, evidence, build) {
+    const prepared = bindManifest(manifest, bindRelease(plan, evidence, build));
+    const updateBases = {};
+    for (const item of plan.candidates) {
+      const target = item.catalogTarget;
+      if (item.disposition === "Update" && target?.baseSha256) {
+        updateBases[item.id] = catalog.find(row => row.id.trim() === target.id).base.skillText;
+      }
+    }
+    return { ...prepared, updateBases };
+  }
   if (proposalPath) {
     const { preparePersonalProposal, buildPersonalProposal } = await import("../lib/personal/proposal.mjs");
     const snapshot = { request: manifest.request, sources, catalog };
     const proposal = await readJson(proposalPath);
+    checkProposal(proposal, manifest.request);
     const { plan, evidence } = preparePersonalProposal(snapshot, proposal);
-    return bindRelease(plan, evidence, (selection) => buildPersonalProposal(snapshot, proposal, selection));
+    return prepareReview(plan, evidence, (selection) => buildPersonalProposal(snapshot, proposal, selection));
   }
   const input = discoverPersonalRequest({ ...manifest.request, sources, catalog });
-  return bindRelease(planFromEnvelope(input), [], (selection) => buildPersonalSkill(input, selection));
-}
-
-function select(value, plan) {
-  if (value?.planHash !== plan.planHash) throw new Error("Stale or mismatched plan. Prepare and review it again");
-  const many = Object.hasOwn(value, "selections");
-  const allowed = many ? ["planHash", "selections"] : ["planHash", "candidateId", "baseSha256"];
-  if (Object.keys(value).some((key) => !allowed.includes(key))) throw new Error("Unexpected selection field");
-  const rows = many ? value.selections : [{ candidateId: value.candidateId, baseSha256: value.baseSha256 }];
-  if (!Array.isArray(rows) || !rows.length || rows.length > plan.candidates.length) {
-    throw new Error("Select at least one distinct candidate from this plan");
-  }
-
-  const seen = new Set();
-  return rows.map((row) => {
-    if (!row || !Object.hasOwn(row, "candidateId") || Object.keys(row).some((key) => !["candidateId", "baseSha256"].includes(key))
-        || seen.has(row.candidateId)) throw new Error("Expected distinct approved candidates");
-    seen.add(row.candidateId);
-    return { ...row, planHash: plan.planHash };
-  });
+  checkScope(manifest.request, input.request.jobs);
+  return prepareReview(planFromEnvelope(input), [], (selection) => buildPersonalSkill(input, selection));
 }
 
 async function publish(destination, results, plan) {
@@ -134,23 +110,36 @@ async function publish(destination, results, plan) {
 
 const [mode, manifestPath, ...extra] = process.argv.slice(2);
 if (mode === "--help" && manifestPath === undefined) {
-  console.log("Usage: node bin/personal-skill-factory.mjs prepare <manifest.json> [proposal.json]\n"
+  console.log("Usage: node bin/personal-skill-factory.mjs --verify\n"
+    + "       node bin/personal-skill-factory.mjs prepare <manifest.json> [proposal.json]\n"
+    + "       node bin/personal-skill-factory.mjs review <manifest.json> <new-selection.json> [proposal.json]\n"
     + "       node bin/personal-skill-factory.mjs build <manifest.json> <selection.json> <new-output-dir> [proposal.json]");
 } else {
   try {
-    if (!manifestPath || (mode === "prepare" && extra.length > 1) ||
-        (mode === "build" && (extra.length < 2 || extra.length > 3)) || !["prepare", "build"].includes(mode)) {
-      throw new Error("Use --help for the prepare and build commands");
-    }
-    if (mode === "prepare") {
+    const factoryVersion = verifyInstallation();
+    if (mode === "--verify" && manifestPath === undefined) {
+      console.log(JSON.stringify({ factoryVersion }));
+    } else if (!manifestPath || (mode === "prepare" && extra.length > 1) ||
+        (mode === "review" && (extra.length < 1 || extra.length > 2)) ||
+        (mode === "build" && (extra.length < 2 || extra.length > 3)) || !["prepare", "review", "build"].includes(mode)) {
+      throw new Error("Use --help for the prepare, review and build commands");
+    } else if (mode === "prepare") {
       const { plan, evidence } = await prepare(manifestPath, extra[0]);
       process.stdout.write(JSON.stringify({ plan, evidence }, null, 2) + "\n");
+    } else if (mode === "review") {
+      const selectionFile = memberOutput(extra[0], factoryVersion);
+      await reviewInTerminal(await prepare(manifestPath, extra[1]), selectionFile);
     } else {
-      const [selectionPath, destination, proposalPath] = extra;
+      const [selectionPath, output, proposalPath] = extra;
+      const destination = memberOutput(output, factoryVersion);
       const prepared = await prepare(manifestPath, proposalPath);
-      const selections = select(await readJson(selectionPath), prepared.plan);
+      const selections = select(await readJson(selectionPath), prepared.plan, prepared.evidence);
       const results = [];
-      for (const selection of selections) results.push(await prepared.build(selection));
+      for (const { reviewedStepIds, ...selection } of selections) {
+        const built = await prepared.build(selection);
+        if (reviewedStepIds) built.receipt.reviewedStepIds = reviewedStepIds;
+        results.push(built);
+      }
       await publish(destination, results, prepared.plan);
       console.log("Preview files and receipt saved in the output directory's result folder.");
     }

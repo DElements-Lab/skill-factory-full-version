@@ -2,7 +2,11 @@
 
 Skill Factory Full giúp từng thành viên chuyển nguồn được phép thành skill cá nhân có dẫn chứng, ca kiểm thử và gói cài. GitHub lưu mã nguồn và phát hành bản cài. Chương trình Node.js chạy trên PC của thành viên.
 
-## Outcome cuối
+**[Cài, kiểm tra và quay lui trên Windows hoặc macOS](docs/operations.md)** · [Hướng dẫn agent](distribution/personal-skill-factory/SKILL.md) · [Kiểm thử tự động](https://github.com/DElements-Lab/skill-factory-full-version/actions)
+
+Bản đang thử cần Node.js 24. Chạy `node tools/verify-operations.mjs` trong repo hoặc trong bộ cài đã giải nén để thử với nguồn tổng hợp. Lệnh tự kiểm tra chạy trên PC. Việc xác nhận một model và quyền thực thi của từng host cần được nghiệm thu riêng. Mọi gói skill cá nhân nhận trạng thái Preview khi dựng.
+
+## Kết quả cho thành viên
 
 Một thành viên Windows hoặc macOS tải được bản Full theo phiên bản, cài trong agent hoặc mở portal local. Từ SOP, ghi chú Markdown/TXT, bản sao repo hoặc bản xuất NotebookLM được phép, họ có thể xem **0, 1 hoặc nhiều đề xuất**, hiểu vì sao nên tạo, dùng lại, cập nhật hoặc tạm dừng, rồi chỉ chọn những skill cần dựng.
 
@@ -11,7 +15,7 @@ Bản phát hành có hai loại đầu ra:
 - **Bản cài Factory** gồm `SKILL.md` điều phối, CLI Node.js, portal local, ví dụ tổng hợp, hướng dẫn cài/cập nhật/quay lui và SHA-256.
 - **Kết quả cá nhân** gồm một ZIP cho mỗi skill đã chọn, ZIP tổng khi chọn nhiều, và biên nhận local ghi phiên bản Factory, lựa chọn, nguồn đã đối chiếu, mã băm đầu ra và trạng thái kiểm thử. Gói giữ trạng thái **Preview** cho tới khi chính phiên bản đó chạy đạt ca nghiệm thu trong ứng dụng đích.
 
-## Nguồn gốc và trạng thái
+## Mốc tham chiếu trước khi tách repo
 
 Bản tham chiếu đã chạy từ gói giải nén trong CI Windows và macOS. Toàn bộ 261 bài kiểm thử đạt. Codex, Gemini CLI và OpenClaw đã nhận diện skill trong workspace thử nghiệm. Kết quả phát hiện skill và CI của chương trình là hai kiểm tra riêng với luồng agent dùng model, duyệt và dựng gói trên từng host. [Mã tham chiếu tại `7876cca`](https://github.com/DElements-Lab/skill-factory/commit/7876ccaa985c986a3c7849601cba7b60c64692c6) · [Draft PR #43](https://github.com/DElements-Lab/skill-factory/pull/43) · [CI tham chiếu](https://github.com/DElements-Lab/skill-factory/actions/runs/48751933388)
 
@@ -30,6 +34,10 @@ node apps/factory-web/server.mjs
 Chương trình đóng gói ghi `personal-skill-factory.zip` và `SHA256SUMS` trong thư mục đầu ra mới. Giải nén ZIP để thấy thư mục `personal-skill-factory`. Mở portal tại `http://127.0.0.1:4173` trên chính PC, hoặc dùng `node bin/personal-skill-factory.mjs --help` từ thư mục đã giải nén. [Hướng dẫn điểm vào trong agent](distribution/personal-skill-factory/SKILL.md)
 
 Lõi cá nhân trong repo này tiếp nhận SOP và đề xuất AI đã có dẫn chứng, kiểm tra lựa chọn rồi xuất ZIP Preview bằng cùng quy tắc trên portal và CLI. Hãy dùng dữ liệu tổng hợp cho lượt thử đầu và lưu dữ liệu công việc trong thư mục cá nhân bên ngoài repo.
+
+## Duyệt bằng chứng
+
+Với ghi chú tự do, `prepare` đặt bước do AI viết bên cạnh dẫn chứng chính xác trong `evidence.steps`. Lệnh `review` hiển thị nguồn và dòng để thành viên xác nhận từng bước. Từ chối một bước loại cả ứng viên. Lệnh `build` đọc lại dữ liệu và kiểm lựa chọn, thứ tự các bước đã duyệt, giới hạn nguồn, mã phiên bản và bản gốc khi cập nhật. Xem [hợp đồng đầu vào và đầu ra](config/personal/). Lựa chọn JSON là bản ghi quyết định do bên gọi cung cấp. Chương trình không xác thực danh tính thành viên hay tự chứng minh ý nghĩa của trích dẫn.
 
 ## Luồng vận hành
 
